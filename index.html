@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeathTime</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        /* Your provided link is not accessible, using a dark space theme */
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            background: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 4px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 3px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 4px),
+                radial-gradient(rgba(255,255,255,.4), rgba(255,255,255,.1) 2px, transparent 5px);
+            background-size: 550px 550px, 350px 350px, 250px 250px, 150px 150px; 
+            background-position: 0 0, 40px 60px, 130px 270px, 70px 100px;
+            background-color: #000000;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .container {
+            padding: 20px;
+            max-width: 90%;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .countdown-container {
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 2rem;
+            margin: 2rem 0;
+        }
+
+        .death-date {
+            font-size: 1.8rem;
+            margin: 1.5rem 0;
+            color: #ff4444;
+            text-shadow: 0 0 5px rgba(255, 68, 68, 0.5);
+        }
+
+        .countdown {
+            font-size: 1.2rem;
+            margin: 1rem 0;
+            line-height: 1.6;
+        }
+
+        .countdown div {
+            margin: 0.5rem 0;
+        }
+
+        .user-id {
+            font-size: 0.9rem;
+            color: #888;
+            margin-top: 2rem;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>DeathTime</h1>
+        
+        <div class="countdown-container">
+            <div class="death-date" id="deathDate">Calculating your fate...</div>
+            <div class="countdown" id="countdown"></div>
+        </div>
+
+        <div class="user-id">User ID: <span id="userId"></span></div>
+    </div>
+
+    <script>
+        // Initialize Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.MainButton.hide();
+
+        // Get user data from Telegram
+        const user = tg.initDataUnsafe?.user;
+        const userId = user?.id || Math.floor(Math.random() * 1000000);
+        
+        // Display user ID
+        document.getElementById('userId').textContent = userId;
+
+        // Function to generate deterministic random date based on user ID
+        function generateDeathDate(userId) {
+            // Use user ID as seed for deterministic randomness
+            const seed = userId;
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            
+            // Generate random life expectancy between 20 and 90 years from birth
+            // Assuming average starting age of 20 for Telegram users
+            const randomLifeYears = 20 + (seed % 70); // 20-90 years remaining
+            const randomMonths = (seed * 13) % 12;
+            const randomDays = (seed * 31) % 28;
+            
+            const deathDate = new Date(currentYear + randomLifeYears, randomMonths, randomDays);
+            return deathDate;
+        }
+
+        // Function to calculate and display countdown
+        function updateCountdown(deathDate) {
+            const now = new Date();
+            const timeLeft = deathDate - now;
+            
+            if (timeLeft < 0) {
+                document.getElementById('deathDate').textContent = "Your time has come";
+                document.getElementById('countdown').innerHTML = "00:00:00:00:00";
+                return;
+            }
+            
+            const years = Math.floor(timeLeft / (1000 * 60 * 60 * 24 * 365));
+            const days = Math.floor((timeLeft % (1000 * 60 * 60 * 24 * 365)) / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+            
+            document.getElementById('countdown').innerHTML = `
+                <div>${years} <span style="color: #888;">years</span></div>
+                <div>${days} <span style="color: #888;">days</span></div>
+                <div>${hours} <span style="color: #888;">hours</span></div>
+                <div>${minutes} <span style="color: #888;">minutes</span></div>
+                <div>${seconds} <span style="color: #888;">seconds</span></div>
+            `;
+        }
+
+        // Main function to initialize the app
+        function initApp() {
+            const storageKey = `deathtime_${userId}`;
+            let deathDate = localStorage.getItem(storageKey);
+            
+            if (deathDate) {
+                // Use existing date from storage
+                deathDate = new Date(parseInt(deathDate));
+            } else {
+                // Generate new death date and save it
+                deathDate = generateDeathDate(userId);
+                localStorage.setItem(storageKey, deathDate.getTime().toString());
+            }
+            
+            // Display the death date
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('deathDate').textContent = deathDate.toLocaleDateString('en-US', options);
+            
+            // Start countdown updates
+            setInterval(() => updateCountdown(deathDate), 1000);
+            updateCountdown(deathDate); // Initial call
+        }
+
+        // Start the app when the page loads
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
